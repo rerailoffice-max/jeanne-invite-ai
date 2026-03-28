@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ジャンヌ ゲスト招待AI</title>
+<meta name="description" content="BNIジャンヌチャプター ゲスト招待AIツール。業種を入力するだけで最適なパワーチームを提案。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏰</text></svg>">
+<style>
+  :root { --red: #b22234; --gold: #c9a84c; --dark: #1a1a2e; --green: #2d8a4e; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif; background: #f5f5f5; color: var(--dark); min-height: 100vh; }
+  .header { background: linear-gradient(135deg, var(--dark), #16213e); color: #fff; text-align: center; padding: 32px 20px 48px; }
+  .header h1 { font-size: 24px; margin-bottom: 6px; letter-spacing: 1px; }
+  .header p { color: var(--gold); font-size: 14px; }
+  .header .sub { color: #777; font-size: 12px; margin-top: 4px; }
+  .main { max-width: 620px; margin: -28px auto 0; padding: 0 16px; position: relative; z-index: 10; }
+  .search-card { background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 4px 24px rgba(0,0,0,0.1); margin-bottom: 20px; }
+  .search-row { display: flex; gap: 8px; }
+  .search-row input {
+    flex: 1; padding: 16px 20px; border: 2px solid #e0e0e0; border-radius: 14px;
+    font-size: 17px; outline: none; transition: border-color 0.2s;
+  }
+  .search-row input:focus { border-color: var(--red); }
+  .search-row button {
+    background: linear-gradient(135deg, var(--red), #8b1a2b); color: #fff; border: none;
+    padding: 0 22px; border-radius: 14px; font-size: 15px; cursor: pointer;
+    font-weight: 700; white-space: nowrap; transition: opacity 0.2s;
+  }
+  .search-row button:hover { opacity: 0.9; }
+  .search-row button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .tag {
+    background: #f8f8f8; border: 1px solid #e0e0e0; border-radius: 20px;
+    padding: 5px 12px; font-size: 12px; cursor: pointer; transition: all 0.2s;
+  }
+  .tag:hover { background: var(--red); color: #fff; border-color: var(--red); }
+  .tag.pri { border-color: var(--red); color: var(--red); font-weight: 600; }
+  .tag.pri:hover { background: var(--red); color: #fff; }
+  #result { margin-top: 8px; }
+  .loading { text-align: center; padding: 48px 20px; }
+  .spinner { display: inline-block; width: 36px; height: 36px; border: 3px solid #eee; border-top-color: var(--red); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .card { background: #fff; border-radius: 16px; padding: 22px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+  .card.main-match { border-left: 5px solid var(--red); }
+  .card.sub-match { border-left: 5px solid #6366f1; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .badge { padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+  .badge.best { background: var(--gold); color: #fff; }
+  .badge.slot { background: var(--red); color: #fff; }
+  .badge.sub { background: #6366f1; color: #fff; }
+  .badge.pri-high { background: #fee2e2; color: var(--red); }
+  .team-name { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+  .role-name { color: var(--red); font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+  .section { border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .section.ai { background: linear-gradient(135deg, #eef2ff, #e0e7ff); border: 1px solid #c7d2fe; }
+  .section.pitch { background: linear-gradient(135deg, #fef3c7, #fffbeb); border: 1px solid #fde68a; }
+  .section.flow { background: #f0f4ff; border: 1px solid #bfdbfe; }
+  .section-label { font-size: 11px; font-weight: 700; margin-bottom: 4px; letter-spacing: 0.5px; }
+  .section.ai .section-label { color: #6366f1; }
+  .section.pitch .section-label { color: #b45309; }
+  .section.flow .section-label { color: #2563eb; }
+  .section-text { font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+  .members { margin-bottom: 12px; }
+  .members h4 { font-size: 13px; color: #888; margin-bottom: 6px; }
+  .m-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
+  .m-row:last-child { border-bottom: none; }
+  .m-role { color: #999; min-width: 80px; font-size: 11px; }
+  .m-name { font-weight: 600; }
+  .m-row.you { background: #fff5f5; border-radius: 8px; padding: 8px; margin-top: 4px; }
+  .m-row.you .m-role { color: var(--red); font-weight: 700; }
+  .m-row.you .m-name { color: var(--red); }
+  .btns { text-align: center; padding-top: 8px; }
+  .btn { display: inline-block; background: var(--dark); color: #fff; border: none; padding: 10px 20px; border-radius: 10px; font-size: 13px; cursor: pointer; margin: 3px; text-decoration: none; }
+  .btn:hover { background: var(--red); }
+  .btn.line { background: #06c755; }
+  .empty { text-align: center; padding: 48px 20px; color: #aaa; }
+  .empty .ico { font-size: 48px; margin-bottom: 10px; }
+  .footer { text-align: center; padding: 24px; font-size: 12px; color: #bbb; margin-top: 20px; }
+  .footer a { color: var(--red); text-decoration: none; }
+  @media (max-width: 500px) {
+    .search-row input { font-size: 15px; padding: 13px 16px; }
+    .search-row button { padding: 0 16px; font-size: 13px; }
+    .team-name { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏰 ジャンヌ ゲスト招待AI</h1>
+  <p>業種を入力 → AIが最適なパワーチームを即提案</p>
+  <div class="sub">BNI Jeanne Chapter 24期 | Powered by Gemini AI</div>
+</div>
+
+<div class="main">
+  <div class="search-card">
+    <div class="search-row">
+      <input type="text" id="q" placeholder="ゲストの業種を入力...（例: 税理士）" autocomplete="off">
+      <button id="btn" onclick="analyze()">AI分析</button>
+    </div>
+    <div class="tags">
+      <span class="tag pri" data-q="税理士">🔴 税理士</span>
+      <span class="tag pri" data-q="経営コンサルタント">🔴 経営コンサル</span>
+      <span class="tag pri" data-q="映像制作・動画編集者">🔴 映像制作</span>
+      <span class="tag pri" data-q="食品ECプロデューサー">🔴 食品EC</span>
+      <span class="tag" data-q="社会保険労務士">社労士</span>
+      <span class="tag" data-q="ヨガインストラクター">ヨガ</span>
+      <span class="tag" data-q="インテリアデザイナー">インテリア</span>
+      <span class="tag" data-q="Webデザイナー">Web制作</span>
+      <span class="tag" data-q="葬儀屋">葬儀</span>
+      <span class="tag" data-q="エステティシャン">エステ</span>
+      <span class="tag" data-q="整体師">整体</span>
+      <span class="tag" data-q="ファイナンシャルプランナー">FP</span>
+    </div>
+  </div>
+
+  <div id="result">
+    <div class="empty"><div class="ico">🤖</div><p>ゲストの業種を入力して「AI分析」をタップ</p></div>
+  </div>
+</div>
+
+<div class="footer">
+  <a href="https://rerailoffice-max.github.io/bni-jeanne-chapter/">マンダラチャート</a> ｜
+  <a href="https://github.com/rerailoffice-max/bni-jeanne-chapter">GitHub</a> ｜
+  <a href="https://jeanne-jpn.my.canva.site/member-list">メンバー一覧</a><br>
+  <span style="color:#ddd;">メンバーシップ委員: 大城芳樹</span>
+</div>
+
+<script>
+const TEAMS={1:{n:"相続ワンストップチーム",i:"⚖️",m:[{r:"弁護士",n:"山﨑大志"},{r:"行政書士",n:"柴田駿"},{r:"司法書士",n:"鈴木美穂"},{r:"生命保険",n:"小野瀬顕"},{r:"不動産",n:"武藤正和"},{r:"遺品整理",n:"小池鉄平"},{r:"空き家買取",n:"平塚肇"}]},2:{n:"住まいの買い替え・リノベチーム",i:"🏠",m:[{r:"マンション売買",n:"岡崎良和"},{r:"注文住宅",n:"川上玲美"},{r:"リフォーム",n:"田中剛"},{r:"ハウスクリーニング",n:"加藤貴博"},{r:"司法書士",n:"鈴木美穂"}]},3:{n:"店舗開業・集客チーム",i:"🍽️",m:[{r:"飲食経営",n:"安部大吾"},{r:"飲食HP",n:"竹内はな"},{r:"LINE構築",n:"下澤一麻"},{r:"デザイン",n:"内川浩"},{r:"写真",n:"糸矢武史"},{r:"Canva",n:"久米里佳"},{r:"印刷物",n:"小桧山隆"}]},4:{n:"法人研修・組織開発チーム",i:"🏢",m:[{r:"人事戦略",n:"米田智一"},{r:"マナー研修",n:"府川文子"},{r:"AI研修",n:"大城芳樹"},{r:"研修映像",n:"後藤昭人"}]},5:{n:"華やかイベント・セレモニーチーム",i:"🎉",m:[{r:"ウエディング",n:"山田宗弘"},{r:"フォト",n:"糸矢武史"},{r:"ヘアメイク",n:"髙橋可那子"},{r:"装花",n:"山之内誠"},{r:"MC",n:"MC.Kaori"},{r:"歌手",n:"冬月みぃな"},{r:"ケータリング",n:"安部大吾"},{r:"ギフト菓子",n:"荒井智晃"}]},6:{n:"女性の自分磨きチーム",i:"✨",m:[{r:"美容師",n:"髙橋可那子"},{r:"スタイリスト",n:"新谷芳彦"},{r:"補正下着",n:"長澤良子"},{r:"色彩心理",n:"山崎純代"},{r:"骨盤ケア",n:"佐々木千恵美"},{r:"アロマ",n:"小塚友美"},{r:"ハーブ",n:"山田聖子"},{r:"キネシオロジー",n:"長澤紀子"},{r:"ボディケア",n:"せいのみわ"}]},7:{n:"経営者の資産形成チーム",i:"💎",m:[{r:"IFA",n:"西野匡"},{r:"生命保険",n:"小野瀬顕"},{r:"投資不動産",n:"村田純一"},{r:"法務",n:"山﨑大志"},{r:"ゴルフ",n:"小高駿介"},{r:"ジュニアゴルフ",n:"若林慶太"}]},8:{n:"ブランディング制作チーム",i:"🎨",m:[{r:"デザイン",n:"内川浩"},{r:"フォト",n:"糸矢武史"},{r:"PODCAST",n:"トーマス"},{r:"印刷物",n:"小桧山隆"},{r:"展示会ブース",n:"小川真実"},{r:"AI制作",n:"大城芳樹"},{r:"Canva",n:"久米里佳"}]}};
+
+async function analyze() {
+  const q = document.getElementById('q').value.trim();
+  if (!q) return;
+  const btn = document.getElementById('btn');
+  btn.disabled = true; btn.textContent = '分析中…';
+  document.getElementById('result').innerHTML = '<div class="loading"><div class="spinner"></div><p style="margin-top:12px;color:#aaa;font-size:14px;">AIが最適チームを分析中…</p></div>';
+
+  try {
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: q })
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.error || 'API Error'); }
+    const r = await res.json();
+    render(r, q);
+  } catch (e) {
+    document.getElementById('result').innerHTML = `<div class="card"><p style="color:var(--red);">⚠️ ${e.message}</p><p style="color:#999;margin-top:8px;font-size:13px;">もう一度お試しください</p></div>`;
+  }
+  btn.disabled = false; btn.textContent = 'AI分析';
+}
+
+function render(r, q) {
+  const t = TEAMS[r.bestTeam];
+  if (!t) { document.getElementById('result').innerHTML = '<div class="card">チームが見つかりません</div>'; return; }
+
+  let h = `<div class="card main-match">
+    <div class="badges">
+      <span class="badge best">✨ ベストマッチ</span>
+      ${r.isVacancy ? '<span class="badge slot">🎯 空きポジション</span>' : ''}
+      ${r.priority === '最優先' ? '<span class="badge pri-high">🔴 最優先募集中</span>' : ''}
+    </div>
+    <div class="team-name">${t.i} ${t.n}</div>
+    <div class="role-name">ポジション: ${r.position}</div>
+    <div class="section ai"><div class="section-label">🤖 AI分析</div><div class="section-text">${r.analysis}</div></div>
+    <div class="section pitch"><div class="section-label">📣 招待トーク（そのまま使えます）</div><div class="section-text">${r.pitch}</div></div>
+    <div class="section flow"><div class="section-label">🔄 新しい顧客フロー</div><div class="section-text">${r.customerFlow}</div></div>
+    <div class="members"><h4>👥 チームメンバー（${t.m.length}名）</h4>
+      ${t.m.map(m => `<div class="m-row"><span class="m-role">${m.r}</span><span class="m-name">${m.n}</span></div>`).join('')}
+      <div class="m-row you"><span class="m-role">${r.position}</span><span class="m-name">← ゲストのポジション</span></div>
+    </div>
+    <div class="btns">
+      <button class="btn" onclick="copy(this,\`${r.pitch.replace(/`/g,"'").replace(/\\/g,"\\\\")}\`)">📋 コピー</button>
+      <button class="btn line" onclick="line(\`${q}\`,\`${t.n}\`)">💬 LINE送信</button>
+    </div>
+  </div>`;
+
+  if (r.secondTeam && TEAMS[r.secondTeam]) {
+    const s = TEAMS[r.secondTeam];
+    h += `<div class="card sub-match">
+      <div class="badges"><span class="badge sub">🔗 サブチーム</span></div>
+      <div class="team-name" style="font-size:18px;">${s.i} ${s.n}</div>
+      <p style="color:#666;font-size:13px;margin:8px 0;">${r.secondReason||''}</p>
+      <div class="members"><h4>👥 メンバー</h4>${s.m.map(m=>`<div class="m-row"><span class="m-role">${m.r}</span><span class="m-name">${m.n}</span></div>`).join('')}</div>
+    </div>`;
+  }
+  document.getElementById('result').innerHTML = h;
+}
+
+function copy(btn, text) {
+  navigator.clipboard.writeText(`【BNIジャンヌチャプター】\n\n${text}\n\n▼ 詳細\nhttps://rerailoffice-max.github.io/bni-jeanne-chapter/`).then(() => {
+    btn.textContent = '✅ コピー完了'; setTimeout(() => btn.textContent = '📋 コピー', 2000);
+  });
+}
+function line(q, tn) {
+  window.open('https://line.me/R/share?text=' + encodeURIComponent(`【BNIジャンヌ】${q}の方へ\n「${tn}」にあなたのポジションがあります！\nhttps://rerailoffice-max.github.io/bni-jeanne-chapter/`), '_blank');
+}
+
+document.querySelectorAll('.tag').forEach(t => t.addEventListener('click', () => { document.getElementById('q').value = t.dataset.q; analyze(); }));
+document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') analyze(); });
+</script>
+</body>
+</html>
